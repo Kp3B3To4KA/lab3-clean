@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Hospital Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0ea5e9;       /* Medical Blue */
+            --primary-dark: #0284c7;
+            --secondary: #64748b;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --danger: #ef4444;
+            --success: #10b981;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 260px;
+            background: #1e293b;
+            color: white;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .brand {
+            font-size: 1.4rem; font-weight: 700;
+            display: flex; align-items: center; gap: 10px;
+            color: var(--primary); margin-bottom: 20px;
+        }
+
+        /* Блок користувача в меню */
+        .user-profile {
+            background: rgba(255,255,255,0.1);
+            padding: 15px; border-radius: 10px;
+            margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .user-name { font-weight: bold; display: block; margin-bottom: 5px; }
+        .user-role {
+            font-size: 0.75rem; text-transform: uppercase;
+            padding: 2px 8px; border-radius: 4px; display: inline-block;
+        }
+        .role-ADMIN { background: var(--danger); }
+        .role-USER { background: var(--success); }
+
+        .logout-form { margin-top: 10px; }
+        .logout-btn {
+            background: transparent; border: 1px solid #475569;
+            color: #cbd5e1; width: 100%; padding: 8px;
+            border-radius: 6px; cursor: pointer; transition: 0.3s;
+        }
+        .logout-btn:hover { background: #334155; color: white; }
+
+        .menu-label {
+            font-size: 0.75rem; text-transform: uppercase;
+            letter-spacing: 1px; color: #94a3b8; margin-bottom: 10px; font-weight: 600;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.05); border: none;
+            color: #e2e8f0; padding: 12px 15px; border-radius: 8px;
+            cursor: pointer; text-align: left; font-size: 0.9rem;
+            transition: all 0.2s; display: flex; align-items: center; gap: 10px; width: 100%;
+        }
+        .nav-btn:hover { background: var(--primary); color: white; transform: translateX(5px); }
+
+        /* Стилі для заблокованих кнопок (для звичайного юзера) */
+        .nav-btn.locked {
+            opacity: 0.5; cursor: not-allowed; position: relative;
+        }
+        .nav-btn.locked:hover { transform: none; background: rgba(255,255,255,0.05); }
+        .lock-icon { margin-left: auto; font-size: 0.8rem; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 40px; overflow-y: auto; }
+
+        .card {
+            background: var(--bg-card); border-radius: 16px;
+            padding: 30px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px; border: 1px solid var(--border);
+        }
+
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h2 { margin: 0; font-size: 1.25rem; }
+
+        /* TERMINAL */
+        .terminal-window {
+            background: #0f172a; border-radius: 12px; padding: 10px;
+            border: 1px solid #334155;
+        }
+        .terminal-header { display: flex; gap: 6px; padding-bottom: 10px; padding-left: 5px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .red { background: #ef4444; } .yellow { background: #f59e0b; } .green { background: #10b981; }
+
+        textarea {
+            width: 100%; height: 100px; background: transparent; border: none;
+            color: #38bdf8; font-family: 'Fira Code', monospace; font-size: 1rem;
+            resize: vertical; outline: none; line-height: 1.5;
+        }
+
+        .action-bar { margin-top: 15px; display: flex; justify-content: flex-end; }
+        .btn-run {
+            background: var(--primary); color: white; border: none;
+            padding: 12px 24px; border-radius: 8px; font-weight: 600;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .btn-run:hover { background: var(--primary-dark); }
+
+        /* TABLE */
+        table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+        th { text-align: left; padding: 15px; background: #f8fafc; color: var(--secondary); font-weight: 600; border-bottom: 2px solid var(--border); }
+        td { padding: 15px; border-bottom: 1px solid var(--border); }
+
+        /* ALERTS */
+        .alert { padding: 15px; border-radius: 8px; margin-bottom: 20px; font-weight: 500; }
+        .alert-success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="brand">
+        <span>🏥</span> MED_BASE
+    </div>
+
+    <div class="user-profile">
+        <span class="user-name" th:text="${username}">User</span>
+        <span th:class="'user-role role-' + ${role}" th:text="${role}">ROLE</span>
+
+        <form th:action="@{/logout}" method="post" class="logout-form">
+            <button type="submit" class="logout-btn">🚪 Вийти</button>
+        </form>
+    </div>
+
+    <div>
+        <div class="menu-label">Перегляд (Усім)</div>
+        <button class="nav-btn" onclick="setCommand('SELECT * FROM doctors')">👨‍⚕️ Лікарі</button>
+        <button class="nav-btn" onclick="setCommand('SELECT * FROM patients')">🤒 Пацієнти</button>
+    </div>
+
+    <div>
+        <div class="menu-label">Керування (Admin Only)</div>
+
+        <button th:class="'nav-btn ' + (${!isAdmin} ? 'locked' : '')"
+                th:onclick="${isAdmin} ? 'setCommand(`insert doctors (full_name=\'Dr. New\', specialization=\'Intern\', cabinet=\'999\')`)' : ''">
+            <span>➕ Додати лікаря</span>
+            <span th:if="${!isAdmin}" class="lock-icon">🔒</span>
+        </button>
+
+        <button th:class="'nav-btn ' + (${!isAdmin} ? 'locked' : '')"
+                th:onclick="${isAdmin} ? 'setCommand(`delete doctors (id=\'1\')`)' : ''">
+            <span>🗑️ Видалити лікаря</span>
+            <span th:if="${!isAdmin}" class="lock-icon">🔒</span>
+        </button>
+    </div>
+</div>
+
+<div class="main-content">
+
+    <div class="card">
+        <div class="card-header">
+            <h2>RGR Control Terminal</h2>
+        </div>
+
+        <div th:if="${error}" class="alert alert-error">
+            <span th:text="${error}"></span>
+        </div>
+        <div th:if="${successMessage}" class="alert alert-success">
+            <span th:text="${successMessage}"></span>
+        </div>
+
+        <form action="/execute" method="post">
+            <div class="terminal-window">
+                <div class="terminal-header">
+                    <div class="dot red"></div>
+                    <div class="dot yellow"></div>
+                    <div class="dot green"></div>
+                </div>
+                <textarea id="cmdInput" name="command" th:text="${lastCommand}" placeholder="postgres@hospital:~$ Waiting for command..." required></textarea>
+            </div>
+            <div class="action-bar">
+                <button type="submit" class="btn-run">EXECUTE QUERY ▶</button>
+            </div>
+        </form>
+    </div>
+
+    <div th:if="${result}" class="card">
+        <div class="card-header">
+            <h2>Result Data</h2>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                <tr>
+                    <th th:each="header : ${result[0].keySet()}" th:text="${header}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${result}">
+                    <td th:each="entry : ${row.values()}" th:text="${entry}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function setCommand(text) {
+        document.getElementById('cmdInput').value = text;
+        document.getElementById('cmdInput').focus();
+    }
+</script>
+</body>
+</html>
